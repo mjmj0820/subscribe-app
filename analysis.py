@@ -10,7 +10,7 @@ import sys
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import confusion_matrix, roc_auc_score
+from sklearn.metrics import confusion_matrix
 from sklearn.model_selection import train_test_split
 
 RAW = sys.argv[1] if len(sys.argv) > 1 else "raw"
@@ -74,7 +74,7 @@ cut = train.churn.mean()
 tn, fp, fn, tp = confusion_matrix(test.churn, prob > cut).ravel()
 res["평가"] = {"기준 확률": float(cut), "TN": int(tn), "FP": int(fp), "FN": int(fn), "TP": int(tp),
              "정확도": float((tp + tn) / len(test)), "재현율": float(tp / (tp + fn)),
-             "정밀도": float(tp / (tp + fp)), "AUC": float(roc_auc_score(test.churn, prob)),
+             "정밀도": float(tp / (tp + fp)),
              "모두 유지로 예측한 정확도": float(1 - test.churn.mean())}
 
 # 6. 다중대치 실험: 원본에 결측치가 없으므로 학습용 구독료의 20%를 일부러 지우고 되살려 본다

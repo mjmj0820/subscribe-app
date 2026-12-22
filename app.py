@@ -72,8 +72,8 @@ st.title("KKBox 구독 해지 예측 및 가격 전략 웹 앱")
 st.write(f"음악 스트리밍 서비스 KKBox의 실제 고객 **{info['분석한 고객 수']:,}명** 자료를 **로지스틱 회귀**로 학습해, "
          "구독료에 따른 해지 확률과 매출을 예측합니다.")
 m1, m2, m3, m4 = st.columns(4)
-m1.metric("테스트 AUC (구분 능력)", f"{ev['AUC']:.3f}", help="0.5면 찍기, 1이면 완벽한 구분입니다.")
-m2.metric("테스트 재현율", f"{ev['재현율']:.1%}", help="실제로 해지한 고객 중 찾아낸 비율입니다.")
+m1.metric("테스트 재현율", f"{ev['재현율']:.1%}", help="실제로 해지한 고객 중 찾아낸 비율입니다.")
+m2.metric("테스트 정밀도", f"{ev['정밀도']:.1%}", help="해지로 예측한 고객 중 실제로 해지한 비율입니다.")
 m3.metric("테스트 정확도", f"{ev['정확도']:.1%}", help="전체 고객 중 맞게 예측한 비율입니다.")
 m4.metric("평균 해지율", f"{info['평균 해지율']:.1%}")
 st.divider()
@@ -156,7 +156,7 @@ with tab3:
     coef, intercept, _ = train(("price10", "auto"))
     t["pred"] = sigmoid(intercept + coef[0] * t.price / 10 + coef[1] * t.auto)
     t["real"] = t.churned / t.customers
-    g1, g2, g3 = st.columns(3)
+    g1, g2 = st.columns(2)
     with g1:
         fig = go.Figure()
         d = t[t.customers >= 1000]
@@ -170,14 +170,6 @@ with tab3:
         fig.update_yaxes(tickformat=".0%")
         show(fig, "실제 해지율", "예측한 해지 확률", title="실제와 예측 비교")
     with g2:
-        r = t.sort_values("pred", ascending=False)
-        stay = r.customers - r.churned
-        fig = go.Figure()
-        fig.add_scatter(x=np.r_[0, stay.cumsum() / stay.sum()], y=np.r_[0, r.churned.cumsum() / r.churned.sum()],
-                        line=dict(color=BLUE, width=3), name="이 모델")
-        fig.add_scatter(x=[0, 1], y=[0, 1], mode="lines", line=dict(dash="dash", color=GRAY), name="찍기")
-        show(fig, "잘못 의심한 유지 고객 비율", "찾아낸 해지 고객 비율", title=f"ROC 곡선 (AUC {ev['AUC']:.3f})")
-    with g3:
         z = [[ev["FN"], ev["TP"]], [ev["TN"], ev["FP"]]]
         share = [[v / sum(row) for v in row] for row in z]
         fig = go.Figure(go.Heatmap(z=share, x=["유지로 예측", "해지로 예측"], y=["실제 해지", "실제 유지"], zmin=0, zmax=1,
@@ -186,7 +178,7 @@ with tab3:
                                    textfont=dict(color="#111", size=14)))
         show(fig, None, None, title="혼동행렬")
     st.info(f"모두 유지한다고만 답해도 정확도는 {ev['모두 유지로 예측한 정확도']:.1%}입니다. 해지 고객이 적으면 정확도만 봐서는 안 됩니다. "
-            "이 모델의 AUC는 높지 않으므로, 고객 한 명을 맞히기보다 구독료와 해지의 전체적인 관계를 보는 데 알맞습니다.")
+            f"해지로 예측한 고객 중 실제 해지는 {ev['정밀도']:.1%}뿐이므로, 고객 한 명을 맞히기보다 구독료와 해지의 전체적인 관계를 보는 데 알맞습니다.")
     st.caption(f"해지 확률이 평균({ev['기준 확률']:.1%})보다 높으면 해지로 예측했습니다. 첫 그래프의 숫자는 구독료이며, 1,000명보다 적은 묶음은 뺐습니다.")
 
 # ---------- 4. 다중대치 ----------
