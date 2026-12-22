@@ -95,12 +95,14 @@ with tab1:
     st.caption(f"현재 구독료 {now}대만달러의 해지 확률 {c0:.1%}과 비교해 {(c1 - c0) * 100:+.1f}%p 차이입니다.")
 
     r1, r2, r3 = st.columns(3)
-    r1.metric("다음 달 해지 예상 고객", f"{people * c1:,.0f}명", f"{people * (c1 - c0):+,.0f}명", delta_color="inverse")
+    r1.metric(f"고객 {people:,}명 중 다음 달 해지 예상", f"{people * c1:,.0f}명", f"{people * (c1 - c0):+,.0f}명", delta_color="inverse")
     v0, v1 = people * now * (1 - c0), people * new * (1 - c1)
-    r2.metric("다음 달 매출 (대만달러)", f"{v1:,.0f}", f"{v1 / v0 - 1:+.1%}")
+    r2.metric("고객 1명당 다음 달 매출 (대만달러)", f"{v1 / people:,.0f}", f"{v1 / v0 - 1:+.1%}",
+              help="구독료 * 유지 확률. 해지한 고객은 구독료를 내지 않으므로 남을 비율만큼만 계산한 평균값입니다.")
     l0, l1 = people * now / c0, people * new / c1
-    r3.metric("떠날 때까지의 매출 (대만달러)", f"{l1:,.0f}", f"{l1 / l0 - 1:+.1%}",
-              help="구독료 / 해지 확률 * 고객 수. 해지 확률이 매달 같다고 가정한 값입니다.")
+    r3.metric("고객 1명당 떠날 때까지의 매출 (대만달러)", f"{l1 / people:,.0f}", f"{l1 / l0 - 1:+.1%}",
+              help="구독료 / 해지 확률. 해지 확률이 매달 같다고 가정한 값입니다.")
+    st.caption(f"고객 {people:,}명 전체로 보면 다음 달 매출은 {v1:,.0f}대만달러, 떠날 때까지의 매출은 {l1:,.0f}대만달러입니다.")
     if auto:
         st.info(f"유지 확률의 가격탄력성은 {new}대만달러에서 {-train(('price10',), 1)[0][0] / 10 * new * c1:.2f}입니다. "
                 "구독료가 1% 오를 때 유지 확률이 몇 % 변하는지를 뜻합니다.")
@@ -109,15 +111,15 @@ with tab1:
 
     x = np.arange(99, 181)
     left, right = st.columns(2)
-    for col, title, f, color in [(left, "고객 1명의 다음 달 매출", lambda p: p * (1 - churn(p, auto)), BLUE),
-                                 (right, "고객 1명이 떠날 때까지의 매출", lambda p: p / churn(p, auto), ORANGE)]:
+    for col, title, f, color in [(left, "고객 1명당 다음 달 매출", lambda p: p * (1 - churn(p, auto)), BLUE),
+                                 (right, "고객 1명당 떠날 때까지의 매출", lambda p: p / churn(p, auto), ORANGE)]:
         with col:
             fig = go.Figure()
             fig.add_scatter(x=x, y=f(x), line=dict(color=color, width=3), name="예상 매출")
             fig.add_scatter(x=[now, new], y=[float(f(now)), float(f(new))], mode="markers+text", text=["현재", "변경"],
                             textposition="bottom center", marker=dict(size=12, color=GRAY), name="선택한 구독료")
             fig.update_yaxes(rangemode="tozero")
-            show(fig, "30일 구독료 (대만달러)", "매출 (대만달러)", title=title, showlegend=False)
+            show(fig, "30일 구독료 (대만달러)", "고객 1명당 매출 (대만달러)", title=title, showlegend=False)
     st.caption("구독료가 높은 고객과 낮은 고객을 비교한 결과입니다. 구독료를 올리면 반드시 이만큼 해지한다는 뜻은 아닙니다.")
 
 # ---------- 2. 회귀 계수 ----------
